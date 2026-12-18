@@ -17,6 +17,24 @@ When **Bind to Secure Boot (PCR 7)** (`bind_pcr7 = true`) is enabled:
 
 ---
 
+## Multi-Boot PCR 7 Profiles
+
+When you dual-boot or switch between multiple UEFI boot paths (for example, **Limine** vs **systemd-boot** for CachyOS EAC), each bootloader or signing chain can extend **SHA-256 PCR 7** to a different digest.
+
+Secure PIN supports up to **8 authorized PCR 7 boot profiles** using **`TPM2_PolicyOR`**:
+
+1. Boot into the new boot entry and either:
+   - Click **Authorize Boot** in **Secure PIN Settings** (top mismatch banner, **PIN Status**, or **Security & TPM**), which authorizes the active boot alongside your existing boot profile(s) and re-seals in a single prompt, or
+   - Run the single-step CLI command:
+     ```bash
+     sudo tpm-pin-ctl enroll --authorize-pcr7
+     ```
+     (Interactive `sudo tpm-pin-ctl enroll` also prompts to keep previous boot profile(s) automatically when a PCR 7 mismatch is detected.)
+2. Use **Manage…** in **Security & TPM** (or `tpm-pin-ctl pcr7 list`, `sudo tpm-pin-ctl pcr7 add --digest <64-hex>`, `remove`, and `clear`) to inspect, copy, add custom digests, or prune retired boot profiles.
+3. Re-sealing builds a `TPM2_PolicyOR` tree covering all listed PCR 7 digests (up to 8) + `PolicyAuthValue`, so PIN authentication continues working seamlessly across every authorized boot entry without weakening Secure Boot binding.
+
+---
+
 ## Dictionary Attack Lockout
 
 Because a numeric PIN has lower entropy than a long passphrase, **both** the TPM silicon and a synchronized software guard enforce strict retry caps:
